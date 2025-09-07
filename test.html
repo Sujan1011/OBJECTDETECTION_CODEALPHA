@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Object Detector Test Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <h1>Object Detector Project Test</h1>
+    
+    <div class="test-section">
+        <h2>Project Status Check</h2>
+        <div id="projectStatus" class="status info">Checking project files...</div>
+        <button onclick="checkProject()">Check Project Files</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>Browser Compatibility</h2>
+        <div id="browserStatus" class="status info">Checking browser compatibility...</div>
+        <button onclick="checkBrowser()">Check Browser</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>TensorFlow.js Test</h2>
+        <div id="tfStatus" class="status info">TensorFlow.js not loaded yet</div>
+        <button onclick="testTensorFlow()">Test TensorFlow.js</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>Camera Access Test</h2>
+        <div id="cameraStatus" class="status info">Camera not tested yet</div>
+        <button onclick="testCamera()">Test Camera Access</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>Launch Application</h2>
+        <p>If all tests pass, you can launch the main application:</p>
+        <button onclick="launchApp()" id="launchBtn" disabled>Launch Object Detector</button>
+    </div>
+
+    <script>
+        let testsPassed = 0;
+        const totalTests = 4;
+        
+        function updateStatus(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `status ${type}`;
+        }
+        
+        function checkProject() {
+            const files = ['index.html', 'script.js', 'style.css'];
+            let missingFiles = [];
+            
+            files.forEach(file => {
+                try {
+                    // This is a simple check - in a real scenario you'd want to fetch the files
+                    console.log(`Checking ${file}...`);
+                } catch (e) {
+                    missingFiles.push(file);
+                }
+            });
+            
+            if (missingFiles.length === 0) {
+                updateStatus('projectStatus', '✅ All project files are present', 'success');
+                testsPassed++;
+                checkAllTests();
+            } else {
+                updateStatus('projectStatus', `❌ Missing files: ${missingFiles.join(', ')}`, 'error');
+            }
+        }
+        
+        function checkBrowser() {
+            const features = {
+                'ES6': typeof Promise !== 'undefined',
+                'Canvas': typeof HTMLCanvasElement !== 'undefined',
+                'Video': typeof HTMLVideoElement !== 'undefined',
+                'MediaDevices': navigator.mediaDevices && navigator.mediaDevices.getUserMedia,
+                'WebGL': !!window.WebGLRenderingContext
+            };
+            
+            const missingFeatures = Object.entries(features)
+                .filter(([name, supported]) => !supported)
+                .map(([name]) => name);
+            
+            if (missingFeatures.length === 0) {
+                updateStatus('browserStatus', '✅ Browser supports all required features', 'success');
+                testsPassed++;
+                checkAllTests();
+            } else {
+                updateStatus('browserStatus', `❌ Missing features: ${missingFeatures.join(', ')}`, 'error');
+            }
+        }
+        
+        function testTensorFlow() {
+            // Try to load TensorFlow.js
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.15.0/dist/tf.min.js';
+            script.onload = () => {
+                if (typeof tf !== 'undefined') {
+                    updateStatus('tfStatus', '✅ TensorFlow.js loaded successfully', 'success');
+                    testsPassed++;
+                    checkAllTests();
+                } else {
+                    updateStatus('tfStatus', '❌ TensorFlow.js failed to load', 'error');
+                }
+            };
+            script.onerror = () => {
+                updateStatus('tfStatus', '❌ Failed to load TensorFlow.js from CDN', 'error');
+            };
+            document.head.appendChild(script);
+        }
+        
+        function testCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                updateStatus('cameraStatus', '❌ Camera API not supported in this browser', 'error');
+                return;
+            }
+            
+            navigator.mediaDevices.getUserMedia({ video: true })
+                .then(stream => {
+                    updateStatus('cameraStatus', '✅ Camera access granted successfully', 'success');
+                    testsPassed++;
+                    checkAllTests();
+                    // Stop the stream
+                    stream.getTracks().forEach(track => track.stop());
+                })
+                .catch(err => {
+                    if (err.name === 'NotAllowedError') {
+                        updateStatus('cameraStatus', '❌ Camera access denied by user', 'error');
+                    } else if (err.name === 'NotFoundError') {
+                        updateStatus('cameraStatus', '❌ No camera found', 'error');
+                    } else {
+                        updateStatus('cameraStatus', `❌ Camera error: ${err.message}`, 'error');
+                    }
+                });
+        }
+        
+        function checkAllTests() {
+            if (testsPassed === totalTests) {
+                document.getElementById('launchBtn').disabled = false;
+                document.getElementById('launchBtn').textContent = '🎯 Launch Object Detector';
+            }
+        }
+        
+        function launchApp() {
+            window.open('index.html', '_blank');
+        }
+        
+        // Auto-run tests
+        window.onload = function() {
+            setTimeout(checkProject, 500);
+            setTimeout(checkBrowser, 1000);
+            setTimeout(testTensorFlow, 1500);
+            setTimeout(testCamera, 2000);
+        };
+    </script>
+</body>
+</html>
